@@ -1,0 +1,6 @@
+- [任务 frontmatter 协议](protocol_frontmatter.md) — 任务 md 的必填/可选字段、artifacts/approvals schema
+- [指令块协议](protocol_command_block.md) — 🤖 交办 / ⚠️ 回问 / ✅ 执行记录 三类块的识别规则
+- [状态机](protocol_state_machine.md) — 9 状态 + 3 终态、合法流转、suggest_next_state 语义
+- [commit 消息](protocol_commit_message.md) — agent/bus/bot 的 commit 格式规范
+- [审批门禁](protocol_approval_gates.md) — requirement / prod_deploy 门的 schema 与合流规则
+- [飞书消息卡片](protocol_feishu_card.md) — 五类卡片 JSON 结构与行动按钮映射
