@@ -12,6 +12,9 @@ logs/*.pid
 .idea/
 *.swp
 
+# Claude Code 本地会话/权限配置（不应入库）
+.claude/
+
 # 临时构建
 dist/
 build/
