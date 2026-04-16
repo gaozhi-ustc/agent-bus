@@ -1,0 +1,20 @@
+# 本地数据库（agent-bus 运行时生成）
+.agent-bus/agent-bus.db
+.agent-bus/agent-bus.db-*
+
+# 日志产出按日归档到 logs/ 并 commit；工作中的临时日志忽略
+logs/*.tmp
+logs/*.pid
+
+# 编辑器
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# 临时构建
+dist/
+build/
+*.pyc
+__pycache__/
+node_modules/
