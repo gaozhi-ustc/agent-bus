@@ -1,0 +1,4 @@
+- [user_alice](user_alice.md) — Alice 的角色/工作风格/沟通偏好，所有交流前先读
+- [reference_prd_template](reference_prd_template.md) — 起草 PRD 时的骨架与写作指南
+- [reference_minutes_api](reference_minutes_api.md) — 飞书妙记 API 参考（拉转写、鉴权、错误码）
+- [open_clarifications](open_clarifications.md) — 当前未答的澄清问题（每轮对话后必更新）
