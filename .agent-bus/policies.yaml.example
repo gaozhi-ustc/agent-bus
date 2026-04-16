@@ -1,0 +1,96 @@
+# agent-bus 审批策略（模板）
+#
+# 复制为 policies.yaml。定义审批门（gates）与每工种的默认审批策略。
+# 权威契约：docs/contracts/approval-gates.md
+
+# ============================================================
+# gates：声明式的审批门
+# ============================================================
+gates:
+
+  # 需求门：ready-for-dev 前 PM 员工必须确认
+  requirement:
+    required_before_state: ready-for-dev
+    approver: owner_human
+    timeout_hours: 72
+    timeout_action: escalate       # 超时 → reporter 日报置顶，不自动改 state
+    description: >
+      PM 员工须确认 PRD 准确、验收标准可测试后方可进开发。
+      agent 不能代签；必须人类审批人本人通过自己的 bot 说"批准 T-NNN"。
+
+  # 生产部署门：deployed 前项目负责人必须批准
+  prod_deploy:
+    required_before_state: deployed
+    approver: project_owner
+    timeout_hours: 24
+    timeout_action: escalate
+    description: >
+      生产部署需项目负责人显式批准。staging 部署不走此门。
+
+  # （可选）代码评审门 —— 默认关闭
+  # 若某团队要求 dev→qa 前必须 tech lead 过 code，解除注释即可
+  # code_review:
+  #   required_before_state: ready-for-qa
+  #   approver: specific_user
+  #   approver_value: bob              # 团队 tech lead id
+  #   timeout_hours: 48
+  #   timeout_action: escalate
+
+  # （可选）文档评审门 —— 默认关闭
+  # docs_review:
+  #   required_before_state: deployed
+  #   approver: owner_human
+  #   timeout_hours: 48
+  #   timeout_action: wait
+
+# ============================================================
+# policies_per_agent：每工种默认的流转策略
+# ============================================================
+# 作用：agent suggest_next_state 时，bus 按此决策是否需要额外确认
+#   auto            —— bus 自动流转（无门禁时）
+#   auto_with_ack   —— bus 流转但给员工推卡片"FYI"
+#   opt_in_human    —— 必须人审；即便没声明 gate 也要员工点确认
+
+policies_per_agent:
+  pm-agent: auto                      # PM 的产出被"需求门"约束，不需额外
+  dev-agent: auto                     # dev→qa 默认自动；若要 code review，启用 code_review 门
+  qa-agent: auto                      # qa 决策已在 QA.md 体现，不需再审
+  devops-agent: auto                  # staging 自动；prod 由 prod_deploy 门管
+  docs-agent: auto                    # 文档变更默认自动
+  reporter-agent: auto                # 报告不触发状态流转
+
+# ============================================================
+# escalation：超时升级到谁
+# ============================================================
+escalation:
+  # 死信堆积阈值
+  dead_letter_threshold: 5            # 队列里 dead 状态超 5 个，触发升级
+  escalate_to: project_owner          # 通知项目负责人
+
+  # 卡在同一状态过久的任务
+  stuck_task_hours: 168               # 超 7 天未流转 → 置顶
+
+  # bot 失联
+  bot_offline_minutes: 15             # bot 连续 15 分钟无响应 → 告警
+
+# ============================================================
+# bot 指令解析的许可范围
+# ============================================================
+# 限制哪些 bot 可以接受哪些审批/操作指令
+bot_permissions:
+  approve_requirement:
+    allowed_bots: ["pm_bot_*"]        # 仅 PM 的 bot 能接受 requirement 批准（因为 owner_human=PM）
+  approve_prod_deploy:
+    allowed_bots: ["devops_bot_*", "pm_bot_alice"]  # devops + 项目负责人
+  cancel_task:
+    allowed_bots: ["pm_bot_*"]
+  reassign_task:
+    allowed_bots: ["pm_bot_*"]
+
+# ============================================================
+# 修改此文件的同步清单
+# ============================================================
+# - [ ] 若新增 gate，对应的 required_before_state 在 state-machine.md 的状态集内
+# - [ ] 若修改 approver，确认对应员工档案存在
+# - [ ] 若启用 code_review 等默认关闭的门，在所有任务 md 的 approvals 里补对应字段
+# - [ ] 跑 `agent-bus policies validate` 自检（未来实施）

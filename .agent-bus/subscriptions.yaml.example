@@ -1,0 +1,135 @@
+# agent-bus 订阅路由表（模板）
+#
+# 复制为 subscriptions.yaml 并按实际项目/人员调整。
+# bus 启动时加载，文件变更热加载（无需重启）。
+#
+# 匹配规则：
+#   对每条 when，用 JMESPath 判断事件是否命中。
+#   事件结构见 docs/runbooks/event-types.md。
+#   命中即投递到对应 agent。一个事件可命中多个订阅（并行投递）。
+#
+# 字段：
+#   agent      —— agent id，必须对应 agents/<id>/CLAUDE.md 存在
+#   when[]     —— 匹配数组；OR 关系（任一命中即投递）
+#     type     —— 事件 type（必填）
+#     <其他>   —— 字段过滤；支持 JMESPath 表达式
+#                 简写：平键等值；或者用 jmespath: "<expr>"
+
+subscriptions:
+
+  # --------------------------------------------------------
+  # PM agent · Alice
+  # --------------------------------------------------------
+  - agent: pm-agent-alice
+    when:
+      # 所有项目的妙记就绪都投给 Alice（原型期单 PM，方便）
+      - type: minutes.ready
+
+      # 只响应 Alice 的 bot 消息
+      - type: im.message
+        bot: pm_bot_alice
+
+      # 下游 agent 问 PM 时
+      - type: task.clarification_needed
+        target_agent: pm-agent-alice
+
+      # 冲突检测触发（bus 合成，见 event-types.md）
+      - type: task.conflict_detected
+        project: "*"
+
+  # --------------------------------------------------------
+  # dev agent · Bob
+  # --------------------------------------------------------
+  - agent: dev-agent-bob
+    when:
+      # 任务进入待开发且负责人是 bob
+      - type: task.state_changed
+        to: ready-for-dev
+        owner_human: bob
+
+      # 从 blocked 恢复回 dev-in-progress
+      - type: task.state_changed
+        to: dev-in-progress
+        owner_human: bob
+
+      # Bob 直接在 bot 里找 dev agent（如"帮我看看 T-001"）
+      - type: im.message
+        bot: dev_bot_bob
+
+      # 人类或 QA 打回
+      - type: task.rework_requested
+        target_agent: dev-agent-bob
+
+      # 澄清回填后恢复
+      - type: task.clarification_resolved
+        target_agent: dev-agent-bob
+
+  # --------------------------------------------------------
+  # qa agent · Carol
+  # --------------------------------------------------------
+  - agent: qa-agent-carol
+    when:
+      - type: task.state_changed
+        to: ready-for-qa
+        owner_human: carol
+
+      - type: im.message
+        bot: qa_bot_carol
+
+      - type: task.rework_requested
+        target_agent: qa-agent-carol
+
+  # --------------------------------------------------------
+  # devops agent · Dan
+  # --------------------------------------------------------
+  - agent: devops-agent-dan
+    when:
+      # devops 是项目级共享，不按 owner_human 过滤
+      - type: task.state_changed
+        to: ready-for-deploy
+
+      - type: im.message
+        bot: devops_bot_dan
+
+      # 生产审批通过后二次唤醒（部署生产）
+      - type: task.approval_granted
+        gate: prod_deploy
+
+  # --------------------------------------------------------
+  # docs agent（无人类 1 对 1 绑定，共享 bot）
+  # --------------------------------------------------------
+  - agent: docs-agent
+    when:
+      - type: task.state_changed
+        to: deployed
+
+  # --------------------------------------------------------
+  # reporter agent（定时触发）
+  # --------------------------------------------------------
+  - agent: reporter-agent
+    when:
+      # 日报：工作日 09:00
+      - type: cron.tick
+        schedule: "0 9 * * 1-5"
+        tag: daily
+
+      # 周报：周五 17:00
+      - type: cron.tick
+        schedule: "0 17 * * 5"
+        tag: weekly
+
+      # 重大异常时（死信数超阈值），bus 会额外触发 ad-hoc 报告
+      - type: cron.adhoc
+        reason: dead_letter_spike
+
+# ====================================
+# 添加新订阅时的检查清单
+# ====================================
+#
+# - [ ] 对应 agents/<agent>/CLAUDE.md 存在且 scope 与 when 条件一致
+# - [ ] when 的 `to:` 状态在 docs/contracts/state-machine.md 的合法集里
+# - [ ] owner_human 过滤时，对应的 people/<id>.md 存在
+# - [ ] im.message 的 bot 值与实际飞书机器人 id 一致
+# - [ ] target_agent 字段值是有效的 agent id
+# - [ ] 若是 cron 调度，crontab 语法校验通过
+# - [ ] 提交前跑 `agent-bus subscriptions validate` 自检（未来实施）
