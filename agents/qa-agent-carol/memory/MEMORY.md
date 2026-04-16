@@ -1,0 +1,2 @@
+- [user_carol](user_carol.md) — Carol 的测试哲学、关注点、沟通偏好
+- [reference_test_strategy](reference_test_strategy.md) — 从 PRD 验收标准到测试计划的生成方法

@@ -1,0 +1,3 @@
+- [user_bob](user_bob.md) — Bob 的技术偏好、代码风格、沟通方式
+- [reference_repo_conventions](reference_repo_conventions.md) — 仓库编码规范/分支策略/CI 要求的权威位置
+- [reference_test_commands](reference_test_commands.md) — 测试、lint、typecheck 的命令清单与期望输出

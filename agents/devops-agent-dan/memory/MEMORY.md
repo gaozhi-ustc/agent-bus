@@ -1,0 +1,3 @@
+- [user_dan](user_dan.md) — Dan 的运维风格、响应偏好
+- [reference_infra](reference_infra.md) — 环境/部署入口/监控面板的权威位置
+- [reference_runbook](reference_runbook.md) — 回滚、应急、常见事故处理指引
